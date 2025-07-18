@@ -1,0 +1,55 @@
+PODS:
+  - DropDown (2.3.13)
+  - EmojiPicker (3.0.9)
+  - IQKeyboardManager (6.5.19)
+  - JVFloatLabeledTextField (1.2.2)
+  - linphone-sdk (5.2.114)
+  - SnapKit (5.7.1)
+  - SVProgressHUD (2.3.1):
+    - SVProgressHUD/Core (= 2.3.1)
+  - SVProgressHUD/Core (2.3.1)
+  - SwipeCellKit (2.7.1)
+
+DEPENDENCIES:
+  - DropDown
+  - EmojiPicker (from `https://github.com/htmlprogrammist/EmojiPicker`)
+  - IQKeyboardManager
+  - JVFloatLabeledTextField
+  - linphone-sdk (~> 5.2.95)
+  - SnapKit (~> 5.7.0)
+  - SVProgressHUD (~> 2.3.1)
+  - SwipeCellKit
+
+SPEC REPOS:
+  https://github.com/CocoaPods/Specs.git:
+    - DropDown
+    - IQKeyboardManager
+    - JVFloatLabeledTextField
+    - SnapKit
+    - SVProgressHUD
+    - SwipeCellKit
+  https://gitlab.linphone.org/BC/public/podspec.git:
+    - linphone-sdk
+
+EXTERNAL SOURCES:
+  EmojiPicker:
+    :git: https://github.com/htmlprogrammist/EmojiPicker
+
+CHECKOUT OPTIONS:
+  EmojiPicker:
+    :commit: f6cf639f1092b80a9969591e27474cb38810379d
+    :git: https://github.com/htmlprogrammist/EmojiPicker
+
+SPEC CHECKSUMS:
+  DropDown: 8a2116376c1981888557f72ec2ffc9a5e0e456ec
+  EmojiPicker: 67fa5a3cf1b32885248388087cc5ebeebc7de647
+  IQKeyboardManager: c8665b3396bd0b79402b4c573eac345a31c7d485
+  JVFloatLabeledTextField: df48598472ee015701d509f43e59492a0d4ca208
+  linphone-sdk: dfe70cd91cd826e1a6833f349525a305f11b438c
+  SnapKit: d612e99e678a2d3b95bf60b0705ed0a35c03484a
+  SVProgressHUD: 4837c74bdfe2e51e8821c397825996a8d7de6e22
+  SwipeCellKit: 3972254a826da74609926daf59b08d6c72e619ea
+
+PODFILE CHECKSUM: eae7e9ee1b900c2834ef04c60c73c2e75fd52c8e
+
+COCOAPODS: 1.15.2
