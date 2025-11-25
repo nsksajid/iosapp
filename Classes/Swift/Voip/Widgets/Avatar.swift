@@ -67,7 +67,7 @@ class Avatar : UIView {
 			initialsLabel.isHidden = true
 			iconImageView.isHidden = false
 		} else {
-			if (Core.get().defaultAccount?.isPhoneNumber(username: address.username) == true) {
+            if (Core.get().defaultAccount?.isPhoneNumber(username: address.username!) == true) {
 				
 //                let templateImage = Avatar.singleAvatar?.withRenderingMode(.alwaysTemplate)
 //                iconImageView.image = templateImage

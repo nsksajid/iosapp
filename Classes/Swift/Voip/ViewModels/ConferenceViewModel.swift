@@ -95,18 +95,18 @@ class ConferenceViewModel {
 					Log.w("[Conference] Failed to find participant [\(participant.address!.asStringUriOnly())] in conferenceParticipants list")
 				}
 			},
-			onParticipantDeviceStateChanged: { (conference: Conference, device: ParticipantDevice, state: ParticipantDeviceState) in
-				if (conference.isMe(uri: device.address!)) {
-					if (state == .Present) {
-						Log.i("[Conference] Entered conference")
-						self.isConferenceLocallyPaused.value = false
-					}
-					if (state == .OnHold) {
-						Log.i("[Conference] Left conference")
-						self.isConferenceLocallyPaused.value = true
-					}
-				}
-			},
+            onParticipantDeviceStateChanged: { (conference: Conference, device: ParticipantDevice, state: ParticipantDevice.State) in
+                if conference.isMe(uri: device.address!) {
+                    if state == .Present {
+                        Log.i("[Conference] Entered conference")
+                        self.isConferenceLocallyPaused.value = false
+                    }
+                    if state == .OnHold {
+                        Log.i("[Conference] Left conference")
+                        self.isConferenceLocallyPaused.value = true
+                    }
+                }
+            },
 			onStateChanged: { (conference: Conference, state: Conference.State) in
 				Log.i("[Conference] State changed: \(state)")
 				self.isVideoConference.value = conference.currentParams?.videoEnabled
@@ -433,7 +433,7 @@ class ConferenceViewModel {
 	}
 	
 	static func getConferenceSubject(conference:Conference) -> String? {
-		if (conference.subject.count > 0) {
+        if (conference.subject!.count > 0) {
 			return conference.subject
 		} else {
 			let conferenceInfo = Core.get().findConferenceInformationFromUri(uri: conference.conferenceAddress!)

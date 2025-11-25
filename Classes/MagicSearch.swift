@@ -64,27 +64,30 @@ import linphonesw
 	}
 	
 	func searchAndAddMatchingContact(searchResult: SearchResult) -> Contact? {
-		if let friend = searchResult.friend {
-			if (searchResult.sourceFlags == MagicSearchSource.LdapServers.rawValue), let newContact = Contact(friend: friend.getCobject) {
-				// Contact comes from LDAP, creating a new one
-				newContact.createdFromLdapOrProvisioning = true
-				return newContact
-			}
-			if let addr = friend.address, let foundContact = getContactFromAddr(addr: addr) {
-				return foundContact
-			}
-			for phoneNb in friend.phoneNumbers {
-				if let foundContact = getContactFromPhoneNb(phoneNb: phoneNb) {
-					return foundContact
-				}
-			}
-		}
+        if let friend = searchResult.friend {// Megha
+            let ldapSourceFlag = 1  // Replace with the actual int value representing LdapServers
+
+            if searchResult.sourceFlags == ldapSourceFlag,
+               let newContact = Contact(friend: friend.getCobject) {
+                // Contact comes from LDAP, creating a new one
+                newContact.createdFromLdapOrProvisioning = true
+                return newContact
+            }
+            if let addr = friend.address, let foundContact = getContactFromAddr(addr: addr) {
+                return foundContact
+            }
+            for phoneNb in friend.phoneNumbers {
+                if let foundContact = getContactFromPhoneNb(phoneNb: phoneNb) {
+                    return foundContact
+                }
+            }
+        }
 		
 		if let addr = searchResult.address, let foundContact = getContactFromAddr(addr: addr)  {
 			return foundContact
 		}
 		
-		if let foundContact = getContactFromPhoneNb(phoneNb: searchResult.phoneNumber)  {
+        if let foundContact = getContactFromPhoneNb(phoneNb: searchResult.phoneNumber!)  {
 			return foundContact
 		}
 		
@@ -142,7 +145,8 @@ import linphonesw
 				NotificationCenter.default.post(name: Notification.Name(kLinphoneMagicSearchStarted), object: self)
 			}
 		}
-		magicSearch.getContactsListAsync(filter: currentFilter, domain: domain, sourceFlags: sourceFlags, aggregation: MagicSearchAggregation.Friend)
+        magicSearch.getContactsListAsync(filter: currentFilter, domain: domain, sourceFlags: sourceFlags, aggregation: MagicSearch.Aggregation.Friend)
+
 	}
 	
 	

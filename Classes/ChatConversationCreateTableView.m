@@ -394,7 +394,7 @@
 	LinphoneAccount *defaultAccount = linphone_core_get_default_account(LC);
 	if (!(defaultAccount && linphone_account_params_get_conference_factory_uri(linphone_account_get_params(defaultAccount))) || !_isGroupChat) {
 //        NSString *formattedString = [NSString stringWithFormat:@"sip:%@@vpbxucbsnl.roam1.com",cell.addressLabel.text];//dev adds
-        NSString *formattedString = [NSString stringWithFormat:@"sip:%@@voip.connectview.in",cell.addressLabel.text];//dev adds
+        NSString *formattedString = [NSString stringWithFormat:@"sip:%@@15.207.195.190",cell.addressLabel.text];//dev adds
         LinphoneAddress *addr = linphone_address_new(formattedString.UTF8String);//(cell.addressLabel.text.UTF8String);
 		[PhoneMainView.instance getOrCreateOneToOneChatRoom:addr waitView:_waitView isEncrypted:_isEncrypted];
 		if (!addr) {

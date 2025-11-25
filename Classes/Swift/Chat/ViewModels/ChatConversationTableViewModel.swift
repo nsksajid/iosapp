@@ -82,9 +82,18 @@ class ChatConversationTableViewModel {
 		return chatRoom!.historyEventsSize
 	}
 	
-	func eventTypeIsOfInterestForOne(toOneRoom type: EventLogType) -> Bool {
-		return type.rawValue == LinphoneEventLogTypeConferenceChatMessage.rawValue || type.rawValue == LinphoneEventLogTypeConferenceEphemeralMessageEnabled.rawValue || type.rawValue == LinphoneEventLogTypeConferenceEphemeralMessageDisabled.rawValue || type.rawValue == LinphoneEventLogTypeConferenceEphemeralMessageLifetimeChanged.rawValue
-	}
+//    func onEventLogReceived(core: OpaquePointer?, eventLog: OpaquePointer?) {
+//        if let log = EventLog.getSwiftObject(cObject: eventLog ?? "NSNull") {
+//            let type = log.getType()
+//            if type == .conferenceChatMessage ||
+//               type == .conferenceEphemeralMessageEnabled ||
+//               type == .conferenceEphemeralMessageDisabled ||
+//               type == .conferenceEphemeralMessageLifetimeChanged {
+//                // handle the event
+//            }
+//        }
+//    } //Megha
+
     
     func reloadCollectionViewCell(){
         refreshIndexPath.value! += 1

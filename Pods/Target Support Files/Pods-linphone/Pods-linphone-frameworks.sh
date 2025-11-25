@@ -201,7 +201,6 @@ if [[ "$CONFIGURATION" == "Debug" ]]; then
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/mssilk.framework"
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/mswebrtc.framework"
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/ortp.framework"
-  install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/ZXing.framework"
 fi
 if [[ "$CONFIGURATION" == "Distribution" ]]; then
   install_framework "${BUILT_PRODUCTS_DIR}/DropDown/DropDown.framework"
@@ -229,7 +228,6 @@ if [[ "$CONFIGURATION" == "Distribution" ]]; then
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/mssilk.framework"
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/mswebrtc.framework"
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/ortp.framework"
-  install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/ZXing.framework"
 fi
 if [[ "$CONFIGURATION" == "DistributionAdhoc" ]]; then
   install_framework "${BUILT_PRODUCTS_DIR}/DropDown/DropDown.framework"
@@ -257,7 +255,6 @@ if [[ "$CONFIGURATION" == "DistributionAdhoc" ]]; then
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/mssilk.framework"
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/mswebrtc.framework"
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/ortp.framework"
-  install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/ZXing.framework"
 fi
 if [[ "$CONFIGURATION" == "Release" ]]; then
   install_framework "${BUILT_PRODUCTS_DIR}/DropDown/DropDown.framework"
@@ -285,7 +282,6 @@ if [[ "$CONFIGURATION" == "Release" ]]; then
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/mssilk.framework"
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/mswebrtc.framework"
   install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/ortp.framework"
-  install_framework "${PODS_XCFRAMEWORKS_BUILD_DIR}/linphone-sdk/ZXing.framework"
 fi
 if [ "${COCOAPODS_PARALLEL_CODE_SIGN}" == "true" ]; then
   wait

@@ -46,15 +46,15 @@ class ConferenceParticipantDeviceData  {
 		self.participantDevice = participantDevice
 		participantDeviceDelegate = ParticipantDeviceDelegateStub(
 			onIsSpeakingChanged: { (participantDevice, isSpeaking) in
-				Log.i("[Conference Participant Device] Participant \(participantDevice.address?.asStringUriOnly()) isspeaking = \(isSpeaking)")
+                Log.i("[Conference Participant Device] Participant \(String(describing: participantDevice.address?.asStringUriOnly())) isspeaking = \(isSpeaking)")
 				self.isSpeaking.value = isSpeaking
 			},
 			onIsMuted: { (participantDevice, isMuted) in
-				Log.i("[Conference Participant Device] Participant \(participantDevice.address?.asStringUriOnly()) muted = \(isMuted)")
+                Log.i("[Conference Participant Device] Participant \(String(describing: participantDevice.address?.asStringUriOnly())) muted = \(isMuted)")
 				self.micMuted.value = isMuted
 			},
 			onStateChanged: { (participantDevice, state) in
-				Log.i("[Conference Participant Device] Participant \(participantDevice.address?.asStringUriOnly()) state has changed: \(state)")
+                Log.i("[Conference Participant Device] Participant \(String(describing: participantDevice.address?.asStringUriOnly())) state has changed: \(state)")
 				if ([.Joining,.Alerting].contains(state)) {
 					self.isJoining.value = true
 				} else if (state == .OnHold) {
@@ -65,15 +65,15 @@ class ConferenceParticipantDeviceData  {
 				}
 			},
 			onStreamCapabilityChanged: { (participantDevice, direction, streamType) in
-				Log.i("[Conference Participant Device] Participant \(participantDevice.address?.asStringUriOnly()) video stream direction changed: \(direction)")
+                Log.i("[Conference Participant Device] Participant \(String(describing: participantDevice.address?.asStringUriOnly())) video stream direction changed: \(direction)")
 				if (streamType == StreamType.Video) {
 					self.isSendingVideo.value = direction == MediaDirection.SendRecv || direction == MediaDirection.SendOnly
-					Log.i("[Conference Participant Device] Participant [\(participantDevice.address?.asStringUriOnly())] video capability changed to \(direction)")
+                    Log.i("[Conference Participant Device] Participant [\(String(describing: participantDevice.address?.asStringUriOnly()))] video capability changed to \(direction)")
 				}
 			},
 			onStreamAvailabilityChanged: { (participantDevice, available, streamType) in
 				if (streamType == StreamType.Video) {
-					Log.i("[Conference Participant Device] Participant [\(participantDevice.address?.asStringUriOnly())] video availability changed to \(available)")
+                    Log.i("[Conference Participant Device] Participant [\(String(describing: participantDevice.address?.asStringUriOnly()))] video availability changed to \(available)")
 					self.videoAvailable.value = available
 				}
 			}

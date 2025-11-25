@@ -23,6 +23,8 @@ import UserNotifications
 import os
 import CallKit
 import AVFoundation
+import UIKit
+
 
 @objc class CallAppData: NSObject {
 	@objc var batteryWarningShown = false
@@ -144,49 +146,81 @@ import AVFoundation
 		return false
 	}
 	
-	@objc func changeRouteToSpeaker() {
-		lc?.outputAudioDevice = lc?.audioDevices.first { $0.type == AudioDeviceType.Speaker }
-		UIDevice.current.isProximityMonitoringEnabled = false
-	}
+    @objc func changeRouteToSpeaker() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.overrideOutputAudioPort(.speaker)
+            try session.setActive(true)
+        } catch {
+            print("Failed to route audio to speaker: \(error)")
+        }
+        UIDevice.current.isProximityMonitoringEnabled = false
+    }
 	
-	@objc func changeRouteToBluetooth() {
-		lc?.outputAudioDevice = lc?.audioDevices.first { $0.type == AudioDeviceType.BluetoothA2DP || $0.type == AudioDeviceType.Bluetooth }
-		UIDevice.current.isProximityMonitoringEnabled = (lc!.callsNb > 0)
-	}
+//    @objc func changeRouteToBluetooth() {
+//        lc?.outputAudioDevice = lc?.audioDevices.first { $0.type == AudioDevice.Type.BluetoothA2DP || $0.type == AudioDevice.Type.Bluetooth }
+//        UIDevice.current.isProximityMonitoringEnabled = (lc!.callsNb > 0)
+//    } //Megha
+    
+    @objc func changeRouteToBluetooth() {
+        let session = AVAudioSession.sharedInstance()
+
+        do {
+            // Select Bluetooth audio route if available
+            let availableOutputs = session.currentRoute.outputs
+            if let bluetoothOutput = availableOutputs.first(where: {
+                $0.portType == .bluetoothA2DP || $0.portType == .bluetoothLE || $0.portType == .bluetoothHFP
+            }) {
+                try session.setPreferredInput(bluetoothOutput)
+            }
+            try session.setActive(true)
+        } catch {
+            print("Failed to route audio to Bluetooth: \(error)")
+        }
+
+        // Assuming you have a way to get current calls count, replace the following with actual call count
+        UIDevice.current.isProximityMonitoringEnabled = (lc!.callsNb > 0)
+    }
 	
 	@objc func changeRouteToDefault() {
 		lc?.outputAudioDevice = lc?.defaultOutputAudioDevice
 	}
 	
-	@objc func isBluetoothAvailable() -> Bool {
-		for device in lc!.audioDevices {
-			if (device.type == AudioDeviceType.Bluetooth || device.type == AudioDeviceType.BluetoothA2DP) {
-				return true;
-			}
-		}
-		return false;
-	}
+    @objc func isBluetoothAvailable() -> Bool {
+        let session = AVAudioSession.sharedInstance()
+        for output in session.currentRoute.outputs {
+            if output.portType == .bluetoothA2DP || output.portType == .bluetoothHFP || output.portType == .bluetoothLE {
+                return true
+            }
+        }
+        return false
+    }
 	
-	@objc func isSpeakerEnabled() -> Bool {
-		if let outputDevice = lc!.outputAudioDevice {
-			return outputDevice.type == AudioDeviceType.Speaker
-		}
-		return false
-	}
+    @objc func isSpeakerEnabled() -> Bool {
+        let session = AVAudioSession.sharedInstance()
+        if let outputDevice = session.currentRoute.outputs.first {
+            return outputDevice.portType == .builtInSpeaker
+        }
+        return false
+    }
 	
-	@objc func isBluetoothEnabled() -> Bool {
-		if let outputDevice = lc!.outputAudioDevice {
-			return (outputDevice.type == AudioDeviceType.Bluetooth || outputDevice.type == AudioDeviceType.BluetoothA2DP)
-		}
-		return false
-	}
+    @objc func isBluetoothEnabled() -> Bool {
+        let session = AVAudioSession.sharedInstance()
+        if let outputDevice = session.currentRoute.outputs.first {
+            return outputDevice.portType == .bluetoothA2DP ||
+                   outputDevice.portType == .bluetoothHFP ||
+                   outputDevice.portType == .bluetoothLE
+        }
+        return false
+    }
 	
-	@objc func isReceiverEnabled() -> Bool {
-		if let outputDevice = lc!.outputAudioDevice {
-			return outputDevice.type == AudioDeviceType.Microphone
-		}
-		return false
-	}
+    @objc func isReceiverEnabled() -> Bool {
+        let session = AVAudioSession.sharedInstance()
+        if let outputDevice = session.currentRoute.outputs.first {
+            return outputDevice.portType == .builtInReceiver
+        }
+        return false
+    }
 	
 	
 	func requestTransaction(_ transaction: CXTransaction, action: String) {
@@ -235,11 +269,11 @@ import AVFoundation
 		do {
 			let callParams = try lc!.createCallParams(call: call)
 			callParams.videoEnabled = hasVideo
-            var defaults = UserDefaults.standard
+            let defaults = UserDefaults.standard
             var latitude  = "";
             var longitude = "";
             
-            if(defaults.value(forKey: "latitude") as! String != nil && defaults.value(forKey: "longitude") as! String != nil){
+            if((defaults.value(forKey: "latitude") as! String) != nil && (defaults.value(forKey: "longitude") as! String) != nil){
                 latitude       = defaults.value(forKey: "latitude") as! String
                 longitude      = defaults.value(forKey: "longitude") as! String
             }
@@ -351,7 +385,7 @@ import AVFoundation
 			CallManager.instance().nextCallIsTransfer = false
 		} else {
 			//We set the record file name here because we can't do it after the call is started.
-			let writablePath = AppManager.recordingFilePathFromCall(address: addr.username )
+            let writablePath = AppManager.recordingFilePathFromCall(address: addr.username! )
 			Log.directLog(BCTBX_LOG_DEBUG, text: "record file path: \(writablePath)")
 			lcallParams.recordFile = writablePath
 			if (isSas) {
@@ -563,9 +597,11 @@ import AVFoundation
 	
 	func onCallStateChanged(core: Core, call: Call, state cstate: Call.State, message: String) {
 		let callLog = call.callLog
-		let callId = callLog?.callId
+        let callId = callLog?.callId
 		if (cstate == .PushIncomingReceived) {
-			displayIncomingCall(call: call, handle: "Calling", hasVideo: false, callId: callId!, displayName: "Calling")
+			if (callId != nil) {
+				displayIncomingCall(call: call, handle: "Calling", hasVideo: false, callId: callId!, displayName: "Calling")
+			}
 		} else {
 			let video = (core.videoActivationPolicy?.automaticallyAccept ?? false) && (call.remoteParams?.videoEnabled ?? false)
 			
@@ -589,50 +625,60 @@ import AVFoundation
 					endCallKitReplacedCall = false
 					
 					let uuid = CallManager.instance().providerDelegate.uuids["\(CallManager.uuidReplacedCall)"]
-					let callInfo = CallManager.instance().providerDelegate.callInfos[uuid!]
-					callInfo!.callId = CallManager.instance().referedToCall ?? ""
-					CallManager.instance().providerDelegate.callInfos.updateValue(callInfo!, forKey: uuid!)
-					CallManager.instance().providerDelegate.uuids.removeValue(forKey: callId!)
-					CallManager.instance().providerDelegate.uuids.updateValue(uuid!, forKey: callInfo!.callId)
-					CallManager.instance().providerDelegate.updateCall(uuid: uuid!, handle: addr!.asStringUriOnly(), hasVideo: video, displayName: displayName)
+					if (uuid != nil) {
+						let callInfo = CallManager.instance().providerDelegate.callInfos[uuid!]
+						if (callInfo != nil) {
+							callInfo!.callId = CallManager.instance().referedToCall ?? ""
+							CallManager.instance().providerDelegate.callInfos.updateValue(callInfo!, forKey: uuid!)
+							CallManager.instance().providerDelegate.uuids.removeValue(forKey: callId!)
+							CallManager.instance().providerDelegate.uuids.updateValue(uuid!, forKey: callInfo!.callId)
+							CallManager.instance().providerDelegate.updateCall(uuid: uuid!, handle: addr!.asStringUriOnly(), hasVideo: video, displayName: displayName)
+						}
+					}
 				} else if (CallManager.callKitEnabled()) {
 					let isConference = isConferenceCall(call: call)
 					let isEarlyConference = isConference && CallsViewModel.shared.currentCallData.value??.isConferenceCall.value != true // Conference info not be received yet.
 					if (isEarlyConference) {
 						CallsViewModel.shared.currentCallData.readCurrentAndObserve { _ in
-							let uuid = CallManager.instance().providerDelegate.uuids["\(callId!)"]
-							if (uuid != nil) {
-								displayName = "\(VoipTexts.conference_incoming_title):  \(CallsViewModel.shared.currentCallData.value??.remoteConferenceSubject.value ?? "") (\(CallsViewModel.shared.currentCallData.value??.conferenceParticipantsCountLabel.value ?? ""))"
-								CallManager.instance().providerDelegate.updateCall(uuid: uuid!, handle: addr!.asStringUriOnly(), hasVideo: video, displayName: displayName)
+							if (callId != nil) {
+								let uuid = CallManager.instance().providerDelegate.uuids["\(callId!)"]
+								if (uuid != nil) {
+									displayName = "\(VoipTexts.conference_incoming_title):  \(CallsViewModel.shared.currentCallData.value??.remoteConferenceSubject.value ?? "") (\(CallsViewModel.shared.currentCallData.value??.conferenceParticipantsCountLabel.value ?? ""))"
+									CallManager.instance().providerDelegate.updateCall(uuid: uuid!, handle: addr!.asStringUriOnly(), hasVideo: video, displayName: displayName)
+								}
 							}
 						}
 					}
 					
-					let uuid = CallManager.instance().providerDelegate.uuids["\(callId!)"]
-					if call.replacedCall == nil {
-						CallManager.uuidReplacedCall = callId
-					}
-					
-					if (uuid != nil) {
-						// Tha app is now registered, updated the call already existed.
-						CallManager.instance().providerDelegate.updateCall(uuid: uuid!, handle: addr!.asStringUriOnly(), hasVideo: video, displayName: displayName)
-					} else {
-						CallManager.instance().displayIncomingCall(call: call, handle: addr!.asStringUriOnly(), hasVideo: video, callId: callId!, displayName: displayName)
+					if (callId != nil) {
+						let uuid = CallManager.instance().providerDelegate.uuids["\(callId!)"]
+						if call.replacedCall == nil {
+							CallManager.uuidReplacedCall = callId
+						}
+						
+						if (uuid != nil) {
+							// Tha app is now registered, updated the call already existed.
+							CallManager.instance().providerDelegate.updateCall(uuid: uuid!, handle: addr!.asStringUriOnly(), hasVideo: video, displayName: displayName)
+						} else {
+							CallManager.instance().displayIncomingCall(call: call, handle: addr!.asStringUriOnly(), hasVideo: video, callId: callId!, displayName: displayName)
+						}
 					}
 				} else if (UIApplication.shared.applicationState != .active) {
 					// not support callkit , use notif
-					let content = UNMutableNotificationContent()
-					content.title = NSLocalizedString("Incoming call", comment: "")
-					content.body = displayName
-					content.sound = UNNotificationSound.init(named: UNNotificationSoundName.init("notes_of_the_optimistic.caf"))
-					content.categoryIdentifier = "call_cat"
-					content.userInfo = ["CallId" : callId!]
-					let req = UNNotificationRequest.init(identifier: "call_request", content: content, trigger: nil)
-					UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
+					if (callId != nil) {
+						let content = UNMutableNotificationContent()
+						content.title = NSLocalizedString("Incoming call", comment: "")
+						content.body = displayName
+						content.sound = UNNotificationSound.init(named: UNNotificationSoundName.init("notes_of_the_optimistic.caf"))
+						content.categoryIdentifier = "call_cat"
+						content.userInfo = ["CallId" : callId!]
+						let req = UNNotificationRequest.init(identifier: "call_request", content: content, trigger: nil)
+						UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
+					}
 				}
 				break
 			case .StreamsRunning:
-				if (CallManager.callKitEnabled()) {
+				if (CallManager.callKitEnabled() && callId != nil) {
 					let uuid = CallManager.instance().providerDelegate.uuids["\(callId!)"]
 					if (uuid != nil) {
 						let callInfo = CallManager.instance().providerDelegate.callInfos[uuid!]
@@ -662,12 +708,14 @@ import AVFoundation
 					.OutgoingEarlyMedia:
 				if (CallManager.callKitEnabled()) {
 					let uuid = CallManager.instance().providerDelegate.uuids[""]
-					if (uuid != nil) {
+					if (uuid != nil && callId != nil) {
 						let callInfo = CallManager.instance().providerDelegate.callInfos[uuid!]
-						callInfo!.callId = callId!
-						CallManager.instance().providerDelegate.callInfos.updateValue(callInfo!, forKey: uuid!)
-						CallManager.instance().providerDelegate.uuids.removeValue(forKey: "")
-						CallManager.instance().providerDelegate.uuids.updateValue(uuid!, forKey: callId!)
+						if (callInfo != nil) {
+							callInfo!.callId = callId!
+							CallManager.instance().providerDelegate.callInfos.updateValue(callInfo!, forKey: uuid!)
+							CallManager.instance().providerDelegate.uuids.removeValue(forKey: "")
+							CallManager.instance().providerDelegate.uuids.updateValue(uuid!, forKey: callId!)
+						}
 						
 						Log.directLog(BCTBX_LOG_MESSAGE, text: "CallKit: outgoing call started connecting with uuid \(uuid!) and callId \(callId!)")
 						CallManager.instance().providerDelegate.reportOutgoingCallStartedConnecting(uuid: uuid!)
@@ -686,7 +734,7 @@ import AVFoundation
 							CallManager.instance().providerDelegate.callInfos.updateValue(callInfo, forKey: uuid)
 							CallManager.instance().providerDelegate.uuids.updateValue(uuid, forKey: "")
 							CallManager.instance().providerDelegate.reportOutgoingCallStartedConnecting(uuid: uuid)
-							Core.get().activateAudioSession(actived: true)
+                            Core.get().activateAudioSession(activated: true)
 						} else {
 							CallManager.instance().referedToCall = callId
 						}
@@ -727,7 +775,7 @@ import AVFoundation
 					}
 				}
 				
-				if (CallManager.callKitEnabled()) {
+				if (CallManager.callKitEnabled() && callId != nil) {
 					var uuid = CallManager.instance().providerDelegate.uuids["\(callId!)"]
 					if (callId == CallManager.instance().referedToCall) {
 						// refered call ended before connecting
@@ -744,11 +792,13 @@ import AVFoundation
 							Log.directLog(BCTBX_LOG_MESSAGE, text: "Callkit: end refered from call : \(String(describing: CallManager.instance().referedFromCall))")
 							CallManager.instance().referedFromCall = nil
 							let callInfo = CallManager.instance().providerDelegate.callInfos[uuid!]
-							callInfo!.callId = CallManager.instance().referedToCall ?? ""
-							CallManager.instance().providerDelegate.callInfos.updateValue(callInfo!, forKey: uuid!)
-							CallManager.instance().providerDelegate.uuids.removeValue(forKey: callId!)
-							CallManager.instance().providerDelegate.uuids.updateValue(uuid!, forKey: callInfo!.callId)
-							CallManager.instance().referedToCall = nil
+							if (callInfo != nil) {
+								callInfo!.callId = CallManager.instance().referedToCall ?? ""
+								CallManager.instance().providerDelegate.callInfos.updateValue(callInfo!, forKey: uuid!)
+								CallManager.instance().providerDelegate.uuids.removeValue(forKey: callId!)
+								CallManager.instance().providerDelegate.uuids.updateValue(uuid!, forKey: callInfo!.callId)
+								CallManager.instance().referedToCall = nil
+							}
 							break
 						}
 						if (endCallKitReplacedCall){
@@ -793,7 +843,7 @@ import AVFoundation
 	// Audio messages
 	
 	@objc func activateAudioSession() {
-		lc?.activateAudioSession(actived: true)
+        lc?.activateAudioSession(activated: true)
 	}
 	
 	@objc func getSpeakerSoundCard() -> String? {

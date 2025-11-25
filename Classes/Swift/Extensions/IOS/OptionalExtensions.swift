@@ -29,7 +29,7 @@ extension Optional {
 	}
 }
 
-extension Optional: CustomStringConvertible {
+extension Optional: @retroactive CustomStringConvertible {
 
 	public var description: String {
 		switch self {

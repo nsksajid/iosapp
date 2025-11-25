@@ -564,7 +564,7 @@ static UICompositeViewDescription *compositeDescription = nil;
 	/** start of linphone_account_creator_create_proxy_config re-implementation for accounts **/
 	LinphoneAuthInfo *info;
 	LinphoneAccountParams *accountParams = linphone_core_create_account_params(LC);
-	char *identity_str = _get_identity(account_creator);
+    char *identity_str = @"abc.com";//_get_identity(account_creator);//Meghaaaa
 	LinphoneAddress *identity = linphone_address_new(identity_str);
 
 	ms_free(identity_str);
@@ -2046,7 +2046,7 @@ UIColor *previousColor = (UIColor*)[sender backgroundColor]; \
     _waitView.hidden = NO;
     //NSString *domain = @"vpbxucbsnl.roam1.com:5070";
 //    NSString *domain = @"vpbxucbsnl.roam1.com";
-    NSString *domain = @"voip.connectview.in";
+    NSString *domain = @"voice.connectview.in";//@"voip.connectview.in";
     //NSString *domain = @"pbx.ectl.in";
     NSString *proxy =  @""; //@"pbx.ectl.in:5070";
     NSString *username = _loginUsernameField.text;

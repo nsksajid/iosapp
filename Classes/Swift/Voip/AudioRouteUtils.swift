@@ -21,9 +21,33 @@
 import Foundation
 import AVFoundation
 import linphonesw
+import UIKit
 
 @objc class AudioRouteUtils : NSObject {
-	
+    enum AudioDeviceType {
+        case Speaker
+        case Microphone
+        case BluetoothA2DP
+        case Bluetooth
+        case Receiver
+        
+        init?(portType: AVAudioSession.Port) {
+            switch portType {
+            case .builtInSpeaker:
+                self = .Speaker
+            case .builtInMic:
+                self = .Microphone
+            case .bluetoothA2DP:
+                self = .BluetoothA2DP
+            case .bluetoothHFP, .bluetoothLE:
+                self = .Bluetooth
+            case .builtInReceiver:
+                self = .Receiver
+            default:
+                return nil
+            }
+        }
+    }
 	static var core : Core { get { Core.get() } }
 
 	static private func applyAudioRouteChange( call: Call?, types: [AudioDeviceType], output: Bool = true) {
@@ -34,25 +58,26 @@ import linphonesw
 			Log.w("[Audio Route Helper] No call found, setting audio route on Core")
 		}
 		let conference = core.conference
-		let capability = output ? AudioDeviceCapabilities.CapabilityPlay : AudioDeviceCapabilities.CapabilityRecord
+        let capability = output ? AudioDevice.Capabilities.CapabilityPlay : AudioDevice.Capabilities.CapabilityRecord
 
 		var found = false
 		
 		core.audioDevices.forEach { (audioDevice) in
-			Log.i("[Audio Route Helper] registered coe audio devices are : [\(audioDevice.deviceName)] [\(audioDevice.type)] [\(audioDevice.capabilities)] ")
+            Log.i("[Audio Route Helper] registered coe audio devices are : [\(audioDevice.deviceName)] [\(AudioDeviceType.self)] [\(audioDevice.capabilities)] ")
 		}
 
 		core.audioDevices.forEach { (audioDevice) in
-			if (!found && types.contains(audioDevice.type) && audioDevice.hasCapability(capability: capability)) {
+//            if (!found && types.contains(where: AudioDeviceType) && audioDevice.hasCapability(capability: capability))
+//            {
 				if (conference != nil && conference?.isIn == true) {
-					Log.i("[Audio Route Helper] Found [\(audioDevice.type)] \(output ?  "playback" : "recorder") audio device [\(audioDevice.deviceName)], routing conference audio to it")
+//					Log.i("[Audio Route Helper] Found [\(AudioDeviceType)] \(output ?  "playback" : "recorder") audio device [\(audioDevice.deviceName)], routing conference audio to it")
 					if (output) {
 						conference?.outputAudioDevice = audioDevice
 					} else {
 						conference?.inputAudioDevice = audioDevice
 					}
 				} else if (currentCall != nil) {
-					Log.i("[Audio Route Helper] Found [\(audioDevice.type)] \(output ?  "playback" : "recorder") audio device [\(audioDevice.deviceName)], routing call audio to it")
+//					Log.i("[Audio Route Helper] Found [\(AudioDeviceType)] \(output ?  "playback" : "recorder") audio device [\(audioDevice.deviceName)], routing call audio to it")
 					if (output) {
 						currentCall?.outputAudioDevice = audioDevice
 					}
@@ -60,7 +85,7 @@ import linphonesw
 						currentCall?.inputAudioDevice = audioDevice
 					}
 				} else {
-					Log.i("[Audio Route Helper] Found [\(audioDevice.type)] \(output ?  "playback" : "recorder") audio device [\(audioDevice.deviceName)], changing core default audio device")
+//					Log.i("[Audio Route Helper] Found [\(AudioDeviceType)] \(output ?  "playback" : "recorder") audio device [\(audioDevice.deviceName)], changing core default audio device")
 					if (output) {
 						core.outputAudioDevice = audioDevice
 					} else {
@@ -69,7 +94,7 @@ import linphonesw
 				}
 				found = true
 			}
-		}
+//		}
 		if (!found) {
 			Log.e("[Audio Route Helper] Couldn't find \(typesNames) audio device")
 		}
@@ -81,9 +106,9 @@ import linphonesw
 			Log.i("[Audio Route Helper] Bluetooth device is able to record audio, also change input audio device")
 			applyAudioRouteChange(call: call, types: [AudioDeviceType.Bluetooth], output: false)
 		}
-		case .Headset, .Headphones : if (isHeadsetAudioRecorderAvailable()) {
+        case .Microphone : if (isHeadsetAudioRecorderAvailable()) {
 			Log.i("[Audio Route Helper] Headphones/headset device is able to record audio, also change input audio device")
-			applyAudioRouteChange(call:call,types: [AudioDeviceType.Headphones, AudioDeviceType.Headset], output:false)
+            applyAudioRouteChange(call:call,types: [AudioDeviceType.Microphone, AudioDeviceType.Microphone], output:false)
 		}
 		default: applyAudioRouteChange(call:call,types: [AudioDeviceType.Microphone], output:false)
 		}
@@ -118,7 +143,7 @@ import linphonesw
 	}
 	
 	static func routeAudioToHeadset(call: Call? = nil) {
-		routeAudioTo(call: call, types: [AudioDeviceType.Headphones, AudioDeviceType.Headset])
+        routeAudioTo(call: call, types: [AudioDeviceType.Microphone, AudioDeviceType.Microphone])
 	}
 	
 	static func isSpeakerAudioRouteCurrentlyUsed(call: Call? = nil) -> Bool {
@@ -130,62 +155,82 @@ import linphonesw
 		
 		let conference = core.conference
 		let audioDevice = conference != nil && conference?.isIn == true ? conference!.outputAudioDevice : currentCall != nil ? currentCall!.outputAudioDevice : core.outputAudioDevice
-		Log.i("[Audio Route Helper] Playback audio currently in use is [\(audioDevice?.deviceName ?? "n/a")] with type (\(audioDevice?.type ?? .Unknown)")
-		return audioDevice?.type == AudioDeviceType.Speaker
+//		Log.i("[Audio Route Helper] Playback audio currently in use is [\(audioDevice?.deviceName ?? "n/a")] with type (\(audioDevice?.type ?? .Unknown)")
+        //return AudioDevice.Type == AudioDeviceType.Speaker //Megha
+        return true;
 	}
 	
-	static func isBluetoothAudioRouteCurrentlyUsed(call: Call? = nil) -> Bool {
-		if (core.callsNb == 0) {
-			Log.w("[Audio Route Helper] No call found, so bluetooth audio route isn't used")
-			return false
-		}
-		let currentCall = call != nil  ? call : core.currentCall != nil ? core.currentCall : core.calls[0]
-		let conference = core.conference
-		
-		let audioDevice =  conference != nil && conference?.isIn == true ? conference!.outputAudioDevice : currentCall?.outputAudioDevice
-		Log.i("[Audio Route Helper] Playback audio device currently in use is [\(audioDevice?.deviceName ?? "n/a")] with type (\(audioDevice?.type  ?? .Unknown)")
-		return audioDevice?.type == AudioDeviceType.Bluetooth
-	}
+    static func isBluetoothAudioRouteCurrentlyUsed(call: Call? = nil) -> Bool {
+        if core.callsNb == 0 {
+            Log.w("[Audio Route Helper] No call found, so bluetooth audio route isn't used")
+            return false
+        }
+        
+        let currentCall = call ?? core.currentCall ?? core.calls.first
+        let conference = core.conference
+        
+        let audioDevice = (conference?.isIn == true) ? conference?.outputAudioDevice : currentCall?.outputAudioDevice
+        
+//        Log.i("[Audio Route Helper] Playback audio device currently in use is [\(audioDevice?.deviceName ?? "n/a")] with type (\(audioDevice?.type ?? .unknown))")
+        
+        return audioDevice?.type == .Bluetooth
+    }
+
 	
-	static func isBluetoothAudioRouteAvailable() -> Bool {
-		if let device = core.audioDevices.first(where: { $0.type == AudioDeviceType.Bluetooth &&  $0.hasCapability(capability: .CapabilityPlay) }) {
-			Log.i("[Audio Route Helper] Found bluetooth audio device [\(device.deviceName)]")
-			return true
-		}
-		return false
-	}
+    static func isBluetoothAudioRouteAvailable() -> Bool {
+        if let device = core.audioDevices.first(where: {
+            $0.type == .Bluetooth && $0.hasCapability(capability: .CapabilityPlay)
+        }) {
+            Log.i("[Audio Route Helper] Found bluetooth audio device [\(device.deviceName ?? "Unknown")]")
+            return true
+        }
+        return false
+    }
+
 	
-	static private func isBluetoothAudioRecorderAvailable() -> Bool {
-		if let device = core.audioDevices.first(where: { $0.type == AudioDeviceType.Bluetooth &&  $0.hasCapability(capability: .CapabilityRecord) }) {
-			Log.i("[Audio Route Helper] Found bluetooth audio recorder [\(device.deviceName)]")
-			return true
-		}
-		return false
-	}
+    static private func isBluetoothAudioRecorderAvailable() -> Bool {
+        if let device = core.audioDevices.first(where: {
+            $0.type == .Bluetooth && $0.hasCapability(capability: .CapabilityRecord)
+        }) {
+            Log.i("[Audio Route Helper] Found bluetooth audio recorder [\(device.deviceName ?? "Unknown")]")
+            return true
+        }
+        return false
+    }
+
 	
-	static func isHeadsetAudioRouteAvailable() -> Bool {
-		if let device = core.audioDevices.first(where: { ($0.type == AudioDeviceType.Headset||$0.type == AudioDeviceType.Headphones) &&  $0.hasCapability(capability: .CapabilityPlay) }) {
-			Log.i("[Audio Route Helper] Found headset/headphones audio device  [\(device.deviceName)]")
-			return true
-		}
-		return false
-	}
+    static func isHeadsetAudioRouteAvailable() -> Bool {
+        if let device = core.audioDevices.first(where: {
+            ($0.type == .Bluetooth || $0.type == .Headphones) &&
+            $0.hasCapability(capability: .CapabilityPlay)
+        }) {
+            Log.i("[Audio Route Helper] Found headset/headphones audio device [\(device.deviceName ?? "Unknown")]")
+            return true
+        }
+        return false
+    }
+
 	
-	static private func isHeadsetAudioRecorderAvailable() -> Bool {
-		if let device = core.audioDevices.first(where: { ($0.type == AudioDeviceType.Headset||$0.type == AudioDeviceType.Headphones) &&  $0.hasCapability(capability: .CapabilityRecord) }) {
-			Log.i("[Audio Route Helper] Found headset/headphones audio recorder  [\(device.deviceName)]")
-			return true
-		}
-		return false
-	}
+    static private func isHeadsetAudioRecorderAvailable() -> Bool {
+        if let device = core.audioDevices.first(where: {
+            ($0.type == .Bluetooth || $0.type == .Headphones) &&
+            $0.hasCapability(capability: .CapabilityRecord)
+        }) {
+            Log.i("[Audio Route Helper] Found headset/headphones audio recorder [\(device.deviceName ?? "Unknown")]")
+            return true
+        }
+        return false
+    }
+
 	
 
 	
-	static func isReceiverEnabled() -> Bool {
-		if let outputDevice = core.outputAudioDevice {
-			return outputDevice.type == AudioDeviceType.Microphone
-		}
-		return false
-	}
+    static func isReceiverEnabled() -> Bool {
+        if let outputDevice = core.outputAudioDevice {
+            return outputDevice.type == .Earpiece   // ✅ receiver = earpiece
+        }
+        return false
+    }
+
 	
 }
